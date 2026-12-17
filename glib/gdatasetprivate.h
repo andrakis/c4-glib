@@ -38,7 +38,14 @@ G_BEGIN_DECLS
 #define G_DATALIST_GET_FLAGS(datalist)				\
   ((gsize) g_atomic_pointer_get (datalist) & G_DATALIST_FLAGS_MASK)
 
+#if defined (__c4_word__) && __c4_word__ == 4
+/* C4IX's 32-bit malloc gives blocks on 4 bytes, not 8, so a pointer has two low
+ * bits to spare, which G_DATALIST_FLAGS_MASK takes. Its user addresses are all
+ * below 2 GB (c4's docs/c4ix-mmu.md), which leaves the top one. */
+#define _G_DATALIST_LOCK_BIT 31
+#else
 #define _G_DATALIST_LOCK_BIT 2
+#endif
 
 #define g_datalist_lock(datalist)                                   \
   G_STMT_START                                                      \

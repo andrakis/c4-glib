@@ -66,7 +66,11 @@
  * should free any memory and resources allocated for it.
  **/
 
+#if defined (__c4_word__) && __c4_word__ == 4
+#define G_DATALIST_FLAGS_MASK_INTERNAL 0x80000003u      /* _G_DATALIST_LOCK_BIT */
+#else
 #define G_DATALIST_FLAGS_MASK_INTERNAL 0x7
+#endif
 
 /* When GData.alloc grows to size ALLOC_THRESHOLD_INDEX, we reserve one additional
  * GHashTable* at &data->data[data->alloc]. This will contain the index for fast
