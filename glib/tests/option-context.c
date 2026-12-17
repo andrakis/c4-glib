@@ -23,6 +23,7 @@
  */
 
 #include <glib.h>
+#include "gc4calls.h"
 
 #include <stdlib.h>
 #include <stdint.h>
@@ -1125,7 +1126,7 @@ callback_remaining_test1 (void)
   g_assert_cmpstr (callback_remaining_args->pdata[0], ==, "foo.txt");
   g_assert_cmpstr (callback_remaining_args->pdata[1], ==, "blah.txt");
 
-  g_ptr_array_foreach (callback_remaining_args, (GFunc) g_free, NULL);
+  g_ptr_array_foreach (callback_remaining_args, g_c4_destroy, (gpointer) g_free);
   g_ptr_array_free (callback_remaining_args, TRUE);
 
   g_strfreev (argv_copy);

@@ -50,6 +50,7 @@
 #include "gstrfuncs.h"
 #include "gtimer.h"
 #include "gutils.h"
+#include "gc4calls.h"
 
 
 /* XBEL 1.0 standard entities */
@@ -370,9 +371,9 @@ bookmark_metadata_copy (BookmarkMetadata *metadata)
   copy->icon_href = g_strdup (metadata->icon_href);
   copy->icon_mime = g_strdup (metadata->icon_mime);
 
-  copy->groups = g_list_copy_deep (metadata->groups, (GCopyFunc) g_strdup, NULL);
+  copy->groups = g_list_copy_deep (metadata->groups, g_c4_copy, (gpointer) g_strdup);
   copy->applications =
-    g_list_copy_deep (metadata->applications, (GCopyFunc) bookmark_app_info_copy, NULL);
+    g_list_copy_deep (metadata->applications, g_c4_copy, (gpointer) bookmark_app_info_copy);
 
   for (l = copy->applications; l; l = l->next)
     {
@@ -1738,7 +1739,7 @@ g_bookmark_file_copy (GBookmarkFile *bookmark)
   copy = g_bookmark_file_new ();
   copy->title = g_strdup (bookmark->title);
   copy->description = g_strdup (bookmark->description);
-  copy->items = g_list_copy_deep (bookmark->items, (GCopyFunc) bookmark_item_copy, NULL);
+  copy->items = g_list_copy_deep (bookmark->items, g_c4_copy, (gpointer) bookmark_item_copy);
 
   for (l = copy->items; l; l = l->next)
     {

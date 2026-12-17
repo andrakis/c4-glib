@@ -1,4 +1,5 @@
 #include <glib.h>
+#include "gc4calls.h"
 #include <stdlib.h>
 
 #define SIZE       50
@@ -55,7 +56,7 @@ test_list_sort_with_data (void)
   for (i = 0; i < SIZE; i++)
     list = g_list_append (list, GINT_TO_POINTER (array[i]));
 
-  list = g_list_sort_with_data (list, (GCompareDataFunc)sort, NULL);
+  list = g_list_sort_with_data (list, g_c4_compare, (gpointer) sort);
   for (i = 0; i < SIZE - 1; i++)
     {
       gpointer p1, p2;
@@ -132,8 +133,8 @@ test_list_insert_sorted_with_data (void)
   for (i = 0; i < SIZE; i++)
     list = g_list_insert_sorted_with_data (list,
                                            GINT_TO_POINTER (array[i]),
-                                           (GCompareDataFunc)sort,
-                                           NULL);
+                                           g_c4_compare,
+                                           (gpointer) sort);
 
   for (i = 0; i < SIZE - 1; i++)
     {

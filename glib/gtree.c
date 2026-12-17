@@ -35,6 +35,7 @@
 #include "gatomic.h"
 #include "gtestutils.h"
 #include "gslice.h"
+#include "gc4calls.h"
 
 #define MAX_GTREE_HEIGHT 40
 /* G_MAXUINT nodes will be covered by tree height of log2(G_MAXUINT) + 2. */
@@ -136,7 +137,7 @@ g_tree_new (GCompareFunc key_compare_func)
 {
   g_return_val_if_fail (key_compare_func != NULL, NULL);
 
-  return g_tree_new_full ((GCompareDataFunc) key_compare_func, NULL,
+  return g_tree_new_full (g_c4_compare, (gpointer) key_compare_func,
                           NULL, NULL);
 }
 

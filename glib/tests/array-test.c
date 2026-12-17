@@ -27,6 +27,7 @@
 #undef G_DISABLE_ASSERT
 
 #include "glib.h"
+#include "gc4calls.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1727,7 +1728,7 @@ pointer_array_new_from_array_with_copy_and_free_func (void)
   g_assert_nonnull (source_array->pdata);
 
   gparray = g_ptr_array_new_from_array (source_array->pdata, source_array->len,
-                                        (GCopyFunc) g_strdup, NULL, g_free);
+                                        g_c4_copy, (gpointer) g_strdup, g_free);
 
   old_pdata_copy =
     g_memdup2 (source_array->pdata, source_array->len * sizeof (gpointer));
@@ -1869,7 +1870,7 @@ pointer_array_new_from_null_terminated_array_with_copy_and_free_func (void)
   g_clear_pointer (&source_array, g_ptr_array_unref);
 
   gparray = g_ptr_array_new_from_null_terminated_array (
-    (gpointer* ) old_pdata_copy, (GCopyFunc) g_strdup, NULL, g_free);
+    (gpointer* ) old_pdata_copy, g_c4_copy, (gpointer) g_strdup, g_free);
   g_assert_true (g_ptr_array_is_null_terminated (gparray));
   assert_ptr_array_null_terminated (gparray, TRUE);
 

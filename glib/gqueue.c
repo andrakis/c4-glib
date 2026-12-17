@@ -30,6 +30,7 @@
 
 #include "gtestutils.h"
 #include "gslice.h"
+#include "gc4calls.h"
 
 /**
  * g_queue_new:
@@ -81,7 +82,7 @@ void
 g_queue_free_full (GQueue        *queue,
                   GDestroyNotify  free_func)
 {
-  g_queue_foreach (queue, (GFunc) free_func, NULL);
+  g_queue_foreach (queue, g_c4_destroy, (gpointer) free_func);
   g_queue_free (queue);
 }
 
@@ -140,7 +141,7 @@ g_queue_clear_full (GQueue          *queue,
   g_return_if_fail (queue != NULL);
 
   if (free_func != NULL)
-    g_queue_foreach (queue, (GFunc) free_func, NULL);
+    g_queue_foreach (queue, g_c4_destroy, (gpointer) free_func);
 
   g_queue_clear (queue);
 }

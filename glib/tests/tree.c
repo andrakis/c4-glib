@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "glib.h"
+#include "gc4calls.h"
 
 
 static gint
@@ -243,7 +244,7 @@ test_tree_remove (void)
   GTreeNode *node;
   gchar *remove;
 
-  tree = g_tree_new_full ((GCompareDataFunc)my_compare, NULL,
+  tree = g_tree_new_full (g_c4_compare, (gpointer) my_compare,
                           my_key_destroy,
                           my_value_destroy);
 
@@ -308,7 +309,7 @@ test_tree_remove_all (void)
   GTree *tree;
   gsize i;
 
-  tree = g_tree_new_full ((GCompareDataFunc)my_compare, NULL,
+  tree = g_tree_new_full (g_c4_compare, (gpointer) my_compare,
                           my_key_destroy,
                           my_value_destroy);
 

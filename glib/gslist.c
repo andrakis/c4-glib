@@ -34,6 +34,7 @@
 
 #include "gtestutils.h"
 #include "gslice.h"
+#include "gc4calls.h"
 
 /**
  * GSList:
@@ -146,7 +147,7 @@ void
 g_slist_free_full (GSList         *list,
 		   GDestroyNotify  free_func)
 {
-  g_slist_foreach (list, (GFunc) free_func, NULL);
+  g_slist_foreach (list, g_c4_destroy, (gpointer) free_func);
   g_slist_free (list);
 }
 
@@ -911,7 +912,7 @@ g_slist_insert_sorted (GSList       *list,
                        gpointer      data,
                        GCompareFunc  func)
 {
-  return g_slist_insert_sorted_real (list, data, (GFunc) func, NULL);
+  return g_slist_insert_sorted_real (list, data, (GFunc) g_c4_compare, (gpointer) func);
 }
 
 /**
@@ -1018,7 +1019,7 @@ GSList *
 g_slist_sort (GSList       *list,
               GCompareFunc  compare_func)
 {
-  return g_slist_sort_real (list, (GFunc) compare_func, NULL);
+  return g_slist_sort_real (list, (GFunc) g_c4_compare, (gpointer) compare_func);
 }
 
 /**
