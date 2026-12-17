@@ -996,6 +996,11 @@ g_unix_fd_query_path (int      fd,
     }
 
   return g_strdup (file_path);
+#elif defined (__c4_word__)
+  /* C4IX has no /proc/self/fd */
+  g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_NOSYS,
+               "g_unix_fd_query_path() not supported on C4IX");
+  return NULL;
 #elif defined (__GNU__)
   /*
    * Hurd allows to open("/dev/fd/%u") to open the very same fd, but it's not

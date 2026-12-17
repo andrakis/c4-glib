@@ -47,7 +47,15 @@
 
 #ifndef __GTK_DOC_IGNORE__
 
-#if  __GNUC__ > 2 || (__GNUC__ == 2 && __GNUC_MINOR__ >= 7)
+#if defined (__c4_word__)
+
+/* c4lc has gcc's two attributes, between the type and the name */
+#define G_HAS_CONSTRUCTORS 1
+
+#define G_DEFINE_CONSTRUCTOR(_func) static void _func (void); static void __attribute__((constructor)) _func ## _ctor (void) { _func (); }
+#define G_DEFINE_DESTRUCTOR(_func) static void _func (void); static void __attribute__((destructor)) _func ## _dtor (void) { _func (); }
+
+#elif  __GNUC__ > 2 || (__GNUC__ == 2 && __GNUC_MINOR__ >= 7)
 
 #define G_HAS_CONSTRUCTORS 1
 
