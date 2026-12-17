@@ -68,9 +68,8 @@ typedef struct
   guint32 buf[4];
   guint32 bits[2];
 
-  union {
+  struct {
     guchar data[MD5_DATASIZE];
-    guint32 data32[MD5_DATASIZE / 4];
   } u;
 
   guchar digest[MD5_DIGEST_LEN];
@@ -85,7 +84,7 @@ typedef struct
   guint32 bits[2];
 
   /* we pack 64 unsigned chars into 16 32-bit unsigned integers */
-  guint32 data[16];
+  guchar data[SHA1_DATASIZE];
 
   guchar digest[SHA1_DIGEST_LEN];
 } Sha1sum;
@@ -139,42 +138,7 @@ struct _GChecksum
  * form.
  */
 
-#if G_BYTE_ORDER == G_LITTLE_ENDIAN
-#define md5_byte_reverse(buffer,length)
-#else
-/* assume that the passed buffer is integer aligned */
-static inline void
-md5_byte_reverse (guchar *buffer,
-                  gulong  length)
-{
-  guint32 bit;
 
-  do
-    {
-      bit = (guint32) ((unsigned) buffer[3] << 8 | buffer[2]) << 16 |
-                      ((unsigned) buffer[1] << 8 | buffer[0]);
-      * (guint32 *) buffer = bit;
-      buffer += 4;
-    }
-  while (--length);
-}
-#endif /* G_BYTE_ORDER == G_LITTLE_ENDIAN */
-
-#if G_BYTE_ORDER == G_BIG_ENDIAN
-#define sha_byte_reverse(buffer,length)
-#else
-static inline void
-sha_byte_reverse (guint32 *buffer,
-                  size_t   length)
-{
-  length /= sizeof (guint32);
-  while (length--)
-    {
-      *buffer = GUINT32_SWAP_LE_BE (*buffer);
-      ++buffer;
-    }
-}
-#endif /* G_BYTE_ORDER == G_BIG_ENDIAN */
 
 static gchar *
 digest_to_string (guint8 *digest,
@@ -235,9 +199,17 @@ md5_sum_init (Md5sum *md5)
  */
 static void
 md5_transform (guint32       buf[4],
-               guint32 const in[16])
+               const guchar  data[MD5_DATASIZE])
 {
   guint32 a, b, c, d;
+  guint32 in[16];
+  gint i;
+
+  /* by bytes, not by a guint32 laid over them, which on C4IX at 64 bits is
+   * a word wide */
+  for (i = 0; i < 16; i++)
+    in[i] = (guint32) data[i * 4] | (guint32) data[i * 4 + 1] << 8 |
+            (guint32) data[i * 4 + 2] << 16 | (guint32) data[i * 4 + 3] << 24;
 
 /* The four core functions - F1 is optimized somewhat */
 #define F1(x, y, z)     (z ^ (x & (y ^ z)))
@@ -367,8 +339,7 @@ md5_sum_update (Md5sum       *md5,
 
       memcpy (p, data, bit);
 
-      md5_byte_reverse (md5->u.data, 16);
-      md5_transform (md5->buf, md5->u.data32);
+      md5_transform (md5->buf, md5->u.data);
 
       data += bit;
       length -= bit;
@@ -379,8 +350,7 @@ md5_sum_update (Md5sum       *md5,
     {
       memcpy (md5->u.data, data, MD5_DATASIZE);
 
-      md5_byte_reverse (md5->u.data, 16);
-      md5_transform (md5->buf, md5->u.data32);
+      md5_transform (md5->buf, md5->u.data);
 
       data += MD5_DATASIZE;
       length -= MD5_DATASIZE;
@@ -415,8 +385,7 @@ md5_sum_close (Md5sum *md5)
       /* Two lots of padding:  Pad the first block to 64 bytes */
       memset (p, 0, count);
 
-      md5_byte_reverse (md5->u.data, 16);
-      md5_transform (md5->buf, md5->u.data32);
+      md5_transform (md5->buf, md5->u.data);
 
       /* Now fill the next block with 56 bytes */
       memset (md5->u.data, 0, MD5_DATASIZE - 8);
@@ -427,16 +396,18 @@ md5_sum_close (Md5sum *md5)
       memset (p, 0, count - 8);
     }
 
-  md5_byte_reverse (md5->u.data, 14);
 
   /* Append length in bits and transform */
-  md5->u.data32[14] = md5->bits[0];
-  md5->u.data32[15] = md5->bits[1];
+  for (count = 0; count < 4; count++)
+    {
+      md5->u.data[56 + count] = (guchar) (md5->bits[0] >> (8 * count));
+      md5->u.data[60 + count] = (guchar) (md5->bits[1] >> (8 * count));
+    }
 
-  md5_transform (md5->buf, md5->u.data32);
-  md5_byte_reverse ((guchar *) md5->buf, 4);
+  md5_transform (md5->buf, md5->u.data);
 
-  memcpy (md5->digest, md5->buf, 16);
+  for (count = 0; count < 16; count++)
+    md5->digest[count] = (guchar) (md5->buf[count / 4] >> (8 * (count % 4)));
 
   /* Reset buffers in case they contain sensitive data */
   memset (md5->buf, 0, sizeof (md5->buf));
@@ -690,6 +661,20 @@ sha1_transform (guint32  buf[5],
 #undef expand
 #undef subRound
 
+/* a message block, its words the most significant byte first */
+static void
+sha1_block (guint32      buf[5],
+            const guchar data[SHA1_DATASIZE])
+{
+  guint32 in[16];
+  gint i;
+
+  for (i = 0; i < 16; i++)
+    in[i] = (guint32) data[i * 4] << 24 | (guint32) data[i * 4 + 1] << 16 |
+            (guint32) data[i * 4 + 2] << 8 | (guint32) data[i * 4 + 3];
+  sha1_transform (buf, in);
+}
+
 static void
 sha1_sum_update (Sha1sum      *sha1,
                  const guchar *buffer,
@@ -721,8 +706,7 @@ sha1_sum_update (Sha1sum      *sha1,
 
       memcpy (p, buffer, dataCount);
 
-      sha_byte_reverse (sha1->data, SHA1_DATASIZE);
-      sha1_transform (sha1->buf, sha1->data);
+      sha1_block (sha1->buf, sha1->data);
 
       buffer += dataCount;
       count -= dataCount;
@@ -733,8 +717,7 @@ sha1_sum_update (Sha1sum      *sha1,
     {
       memcpy (sha1->data, buffer, SHA1_DATASIZE);
 
-      sha_byte_reverse (sha1->data, SHA1_DATASIZE);
-      sha1_transform (sha1->buf, sha1->data);
+      sha1_block (sha1->buf, sha1->data);
 
       buffer += SHA1_DATASIZE;
       count -= SHA1_DATASIZE;
@@ -769,8 +752,7 @@ sha1_sum_close (Sha1sum *sha1)
       /* Two lots of padding:  Pad the first block to 64 bytes */
       memset (data_p, 0, count);
 
-      sha_byte_reverse (sha1->data, SHA1_DATASIZE);
-      sha1_transform (sha1->buf, sha1->data);
+      sha1_block (sha1->buf, sha1->data);
 
       /* Now fill the next block with 56 bytes */
       memset (sha1->data, 0, SHA1_DATASIZE - 8);
@@ -782,14 +764,15 @@ sha1_sum_close (Sha1sum *sha1)
     }
 
   /* Append length in bits and transform */
-  sha1->data[14] = sha1->bits[1];
-  sha1->data[15] = sha1->bits[0];
+  for (count = 0; count < 4; count++)
+    {
+      sha1->data[56 + count] = (guchar) (sha1->bits[1] >> (24 - 8 * count));
+      sha1->data[60 + count] = (guchar) (sha1->bits[0] >> (24 - 8 * count));
+    }
+  sha1_block (sha1->buf, sha1->data);
 
-  sha_byte_reverse (sha1->data, SHA1_DATASIZE - 8);
-  sha1_transform (sha1->buf, sha1->data);
-  sha_byte_reverse (sha1->buf, SHA1_DIGEST_LEN);
-
-  memcpy (sha1->digest, sha1->buf, SHA1_DIGEST_LEN);
+  for (count = 0; count < SHA1_DIGEST_LEN; count++)
+    sha1->digest[count] = (guchar) (sha1->buf[count / 4] >> (24 - 8 * (count % 4)));
 
   /* Reset buffers in case they contain sensitive data */
   memset (sha1->buf, 0, sizeof (sha1->buf));
