@@ -854,7 +854,7 @@ real_toupper (const gchar *str,
 	      LocaleType   locale_type)
 {
   const gchar *p = str;
-  const gchar *limit = (max_len < 0) ? (gpointer) G_MAXSIZE : str + max_len;
+  const gchar *limit = (max_len < 0) ? (gpointer) G_MAXSSIZE : str + max_len;  /* (C4 compares pointers signed) */
   const char *last = NULL;
   gsize len = 0;
   gboolean last_was_i = FALSE;
@@ -1036,7 +1036,7 @@ real_tolower (const gchar *str,
 	      LocaleType   locale_type)
 {
   const gchar *p = str;
-  const gchar *limit = (max_len < 0) ? (gpointer) G_MAXSIZE : str + max_len;
+  const gchar *limit = (max_len < 0) ? (gpointer) G_MAXSSIZE : str + max_len;  /* (C4 compares pointers signed) */
   const char *last = NULL;
   gsize len = 0;
 
