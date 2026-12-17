@@ -1,0 +1,2 @@
+# the ports whose libraries glib is made with (c4's tools/ports.sh builds and links them first)
+pcre2
