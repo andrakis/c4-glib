@@ -68,6 +68,12 @@
  */
 
 /* --- variables --- */
+#ifdef __c4_word__
+/* C4IX: static data cannot hold the address of a function of a shared
+ * library (c4's linker). Nothing calls through this: it is what the
+ * deprecated glib_mem_profiler_table points to. */
+static GMemVTable glib_mem_vtable;
+#else
 static GMemVTable glib_mem_vtable = {
   malloc,
   realloc,
@@ -76,6 +82,7 @@ static GMemVTable glib_mem_vtable = {
   malloc,
   realloc,
 };
+#endif
 
 /* --- functions --- */
 /**
